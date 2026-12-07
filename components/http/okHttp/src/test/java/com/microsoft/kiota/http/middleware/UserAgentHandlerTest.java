@@ -174,4 +174,34 @@ class UserAgentHandlerTest {
             verify(mockSpan).end();
         }
     }
+
+    @Test
+    void formatsProductWithoutEmptyVersionAndMatchesExactToken() throws IOException {
+        final com.microsoft.kiota.http.middleware.options.UserAgentHandlerOption
+                optionWithoutVersion =
+                        new com.microsoft.kiota.http.middleware.options.UserAgentHandlerOption();
+        optionWithoutVersion.setProductName("kiota-java");
+        optionWithoutVersion.setProductVersion("");
+        final UserAgentHandler handler = new UserAgentHandler(optionWithoutVersion);
+
+        final okhttp3.Interceptor.Chain chain = mock(okhttp3.Interceptor.Chain.class);
+        final Request request =
+                new Request.Builder()
+                        .url("http://localhost")
+                        .header("User-Agent", "my-kiota-java/1.0")
+                        .build();
+        when(chain.request()).thenReturn(request);
+        when(chain.proceed(any(Request.class)))
+                .thenAnswer(
+                        invocation ->
+                                new Response.Builder()
+                                        .request(invocation.getArgument(0))
+                                        .protocol(okhttp3.Protocol.HTTP_1_1)
+                                        .code(200)
+                                        .message("OK")
+                                        .build());
+
+        final Response response = handler.intercept(chain);
+        assertEquals("my-kiota-java/1.0 kiota-java", response.request().header("User-Agent"));
+    }
 }
