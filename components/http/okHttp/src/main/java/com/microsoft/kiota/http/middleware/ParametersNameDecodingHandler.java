@@ -62,7 +62,7 @@ public class ParametersNameDecodingHandler implements Interceptor {
             scope = span.makeCurrent();
             span.setAttribute(
                     "com.microsoft.kiota.handler.parameters_name_decoding.enable",
-                    nameOption.enable);
+                    nameOption != null && nameOption.enable);
         }
         try {
             if (!originalUri.toString().contains("%")
@@ -133,9 +133,12 @@ public class ParametersNameDecodingHandler implements Interceptor {
         final ArrayList<SimpleEntry<String, String>> symbolsToReplace =
                 new ArrayList<SimpleEntry<String, String>>(charactersToDecode.length);
         for (final char charToReplace : charactersToDecode) {
+            if (charToReplace < 0x20 || charToReplace == 0x7f) {
+                continue;
+            }
             symbolsToReplace.add(
                     new SimpleEntry<String, String>(
-                            "%" + String.format("%x", (int) charToReplace),
+                            String.format("%%%02x", (int) charToReplace),
                             String.valueOf(charToReplace)));
         }
 
