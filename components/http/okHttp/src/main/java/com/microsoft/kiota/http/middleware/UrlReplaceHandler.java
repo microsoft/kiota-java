@@ -91,6 +91,7 @@ public class UrlReplaceHandler implements Interceptor {
      */
     public void setUrlReplaceHandlerOption(
             @Nonnull UrlReplaceHandlerOption urlReplaceHandlerOption) {
+        Objects.requireNonNull(urlReplaceHandlerOption);
         this.mUrlReplaceHandlerOption =
                 new UrlReplaceHandlerOption(
                         urlReplaceHandlerOption.getReplacementPairs(),
@@ -105,12 +106,16 @@ public class UrlReplaceHandler implements Interceptor {
      */
     @Nonnull public static Request replaceRequestUrl(
             @Nonnull final Request request, @Nonnull final Map<String, String> replacementPairs) {
+        Objects.requireNonNull(request, "parameter request cannot be null");
+        Objects.requireNonNull(replacementPairs, "parameter replacementPairs cannot be null");
         final Request.Builder builder = request.newBuilder();
         // Decoding the url since Request.url is encoded by default.
         String replacedUrl = request.url().toString();
         // compatibility with Java 8
         for (Map.Entry<String, String> entry : replacementPairs.entrySet()) {
-            replacedUrl = replacedUrl.replace(entry.getKey(), entry.getValue());
+            if (entry.getKey() != null && entry.getValue() != null) {
+                replacedUrl = replacedUrl.replace(entry.getKey(), entry.getValue());
+            }
         }
         builder.url(replacedUrl);
         return builder.build();
