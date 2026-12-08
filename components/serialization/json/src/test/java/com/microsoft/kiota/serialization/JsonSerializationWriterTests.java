@@ -106,6 +106,32 @@ class JsonSerializationWriterTests {
     }
 
     @Test
+    void writesMapsInAdditionalData() throws IOException {
+        var nested = new HashMap<String, Object>();
+        nested.put("count", 4);
+        nested.put("nil", null);
+        var extensionAttributes = new HashMap<String, Object>();
+        extensionAttributes.put("extensionAttribute1", "123456");
+        extensionAttributes.put("nested", nested);
+        var testEntity = new TestEntity();
+        testEntity.getAdditionalData().put("extensionAttributes", extensionAttributes);
+        testEntity.getAdditionalData().put("list", Arrays.asList(nested, new HashMap<>()));
+
+        try (final var jsonSerializer = new JsonSerializationWriter()) {
+            jsonSerializer.writeObjectValue("", testEntity);
+            var serializedJsonString =
+                    new String(
+                            Compatibility.readAllBytes(jsonSerializer.getSerializedContent()),
+                            "UTF-8");
+            var expectedString =
+                    "{\"extensionAttributes\":{\"extensionAttribute1\":\"123456\",\"nested\":{\"count\":4,\"nil\":null}},\"list\":[{\"count\":4,\"nil\":null},{}]}";
+            assertEquals(
+                    JsonParser.parseString(expectedString),
+                    JsonParser.parseString(serializedJsonString));
+        }
+    }
+
+    @Test
     void useNonStandardOffsetDateTimeFormat() throws IOException {
         var testEntity = new TestEntity();
         testEntity.setCreatedDateTime(OffsetDateTime.parse("2024-02-12T19:47:39+00:00"));
