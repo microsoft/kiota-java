@@ -22,7 +22,11 @@ import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class FormSerializationWriterTests {
@@ -179,5 +183,54 @@ public class FormSerializationWriterTests {
         assertArrayEquals(bytesWithPlus, deserialized.get(0));
         assertNull(deserialized.get(1));
         assertArrayEquals(regularBytes, deserialized.get(2));
+    }
+
+    private enum PlainEnum {
+        ALPHA,
+        BETA
+    }
+
+    @Test
+    void skipsNonValuedEnumValuesWithoutThrowingOrWritingNull() throws IOException {
+        try (final var writer = new FormSerializationWriter()) {
+            writer.writeEnumSetValue("flags", EnumSet.of(PlainEnum.ALPHA, PlainEnum.BETA));
+            writer.writeCollectionOfEnumValues("list", Arrays.asList(PlainEnum.ALPHA, null));
+            try (final var content = writer.getSerializedContent();
+                    final var reader =
+                            new BufferedReader(new InputStreamReader(content, "UTF-8"))) {
+                final String serialized = reader.lines().collect(Collectors.joining("\n"));
+                assertEquals("list=", serialized);
+            }
+        }
+    }
+
+    @Test
+    void restoresDepthAfterWriteObjectValueException() throws IOException {
+        final Parsable failingParsable =
+                new Parsable() {
+                    @Override
+                    public Map<String, Consumer<ParseNode>> getFieldDeserializers() {
+                        return Collections.emptyMap();
+                    }
+
+                    @Override
+                    public void serialize(SerializationWriter writer) {
+                        throw new IllegalStateException("boom");
+                    }
+                };
+        try (final var writer = new FormSerializationWriter()) {
+            assertThrows(
+                    IllegalStateException.class,
+                    () -> writer.writeObjectValue(null, failingParsable));
+            final var entity = new TestEntity();
+            entity.setId("ok");
+            writer.writeObjectValue(null, entity);
+            try (final var content = writer.getSerializedContent();
+                    final var reader =
+                            new BufferedReader(new InputStreamReader(content, "UTF-8"))) {
+                final String serialized = reader.lines().collect(Collectors.joining("\n"));
+                assertTrue(serialized.contains("id=ok"));
+            }
+        }
     }
 }
