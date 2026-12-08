@@ -13,6 +13,7 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -58,6 +59,7 @@ public class ChaosHandler implements Interceptor {
 
     @Override
     @Nonnull public Response intercept(@Nonnull final Chain chain) throws IOException {
+        Objects.requireNonNull(chain, "parameter chain cannot be null");
         Request request = chain.request();
         final Span span = ObservabilityHelper.getSpanForRequest(request, "ChaosHandler_Intercept");
         Scope scope = null;
@@ -70,7 +72,9 @@ public class ChaosHandler implements Interceptor {
             final int dice = ThreadLocalRandom.current().nextInt(1, Integer.MAX_VALUE);
 
             if (dice % failureRate == 0) {
-                span.addEvent(chaosHandlerTriggeredEventKey);
+                if (span != null) {
+                    span.addEvent(chaosHandlerTriggeredEventKey);
+                }
                 return new Response.Builder()
                         .request(request)
                         .protocol(Protocol.HTTP_1_1)
