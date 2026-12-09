@@ -484,6 +484,21 @@ public class JsonSerializationWriter implements SerializationWriter {
         }
     }
 
+    private void writeMap(@Nullable final String key, @Nonnull final Map<?, ?> value) {
+        try {
+            if (key != null && !key.isEmpty()) writer.name(key);
+            writer.beginObject();
+            for (final Map.Entry<?, ?> entry : value.entrySet()) {
+                if (!(entry.getKey() instanceof String))
+                    throw new RuntimeException("only maps with string keys can be serialized");
+                this.writeAnyValue((String) entry.getKey(), entry.getValue());
+            }
+            writer.endObject();
+        } catch (IOException ex) {
+            throw new RuntimeException("could not serialize value", ex);
+        }
+    }
+
     private void writeAnyValue(@Nullable final String key, @Nullable final Object value) {
         if (value == null) {
             this.writeNullValue(key);
@@ -510,6 +525,7 @@ public class JsonSerializationWriter implements SerializationWriter {
             else if (value instanceof UntypedNode) this.writeUntypedValue(key, (UntypedNode) value);
             else if (valueClass.equals(PeriodAndDuration.class))
                 this.writePeriodAndDurationValue(key, (PeriodAndDuration) value);
+            else if (value instanceof Map<?, ?>) this.writeMap(key, (Map<?, ?>) value);
             else if (value instanceof Iterable<?>)
                 this.writeCollectionOfPrimitiveValues(key, (Iterable<?>) value);
             else if (value instanceof Parsable) this.writeObjectValue(key, (Parsable) value);
