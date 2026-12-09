@@ -67,7 +67,7 @@ public class TextParseNodeTest {
     @Test
     void testGetEnumValueRejectsNullParserEvenWhenEmpty() {
         final var node = new TextParseNode("");
-        final ValuedEnumParser<DummyEnum> nullParser = System.nanoTime() < 0 ? v -> null : null;
+        final ValuedEnumParser<DummyEnum> nullParser = null;
         assertThrows(NullPointerException.class, () -> node.getEnumValue(nullParser));
     }
 }
