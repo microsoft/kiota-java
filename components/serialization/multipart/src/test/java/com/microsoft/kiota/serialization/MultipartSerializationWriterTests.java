@@ -184,4 +184,20 @@ class MultipartSerializationWriterTests {
             }
         }
     }
+
+    @Test
+    void rejectsCrLfInHeaderKeyOrValue() throws IOException {
+        try (final var serializationWriter = new MultipartSerializationWriter()) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () ->
+                            serializationWriter.writeStringValue(
+                                    "Content-Type\r\nX-Injected: 1", "text/plain"));
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () ->
+                            serializationWriter.writeStringValue(
+                                    "Content-Type", "text/plain\r\nX-Injected: 1"));
+        }
+    }
 }
