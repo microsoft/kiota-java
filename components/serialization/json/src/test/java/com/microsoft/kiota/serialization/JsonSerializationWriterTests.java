@@ -110,6 +110,7 @@ class JsonSerializationWriterTests {
         var nested = new HashMap<String, Object>();
         nested.put("count", 4);
         nested.put("nil", null);
+        nested.put("", "empty key");
         var extensionAttributes = new HashMap<String, Object>();
         extensionAttributes.put("extensionAttribute1", "123456");
         extensionAttributes.put("nested", nested);
@@ -124,7 +125,8 @@ class JsonSerializationWriterTests {
                             Compatibility.readAllBytes(jsonSerializer.getSerializedContent()),
                             "UTF-8");
             var expectedString =
-                    "{\"extensionAttributes\":{\"extensionAttribute1\":\"123456\",\"nested\":{\"count\":4,\"nil\":null}},\"list\":[{\"count\":4,\"nil\":null},{}]}";
+                    "{\"extensionAttributes\":{\"extensionAttribute1\":\"123456\",\"nested\":{\"count\":4,\"nil\":null,\"\":\"empty"
+                        + " key\"}},\"list\":[{\"count\":4,\"nil\":null,\"\":\"empty key\"},{}]}";
             assertEquals(
                     JsonParser.parseString(expectedString),
                     JsonParser.parseString(serializedJsonString));

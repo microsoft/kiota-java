@@ -491,7 +491,9 @@ public class JsonSerializationWriter implements SerializationWriter {
             for (final Map.Entry<?, ?> entry : value.entrySet()) {
                 if (!(entry.getKey() instanceof String))
                     throw new RuntimeException("only maps with string keys can be serialized");
-                this.writeAnyValue((String) entry.getKey(), entry.getValue());
+                // the write methods skip empty names, but an empty string is a valid map key
+                writer.name((String) entry.getKey());
+                this.writeAnyValue(null, entry.getValue());
             }
             writer.endObject();
         } catch (IOException ex) {
