@@ -95,6 +95,10 @@ public class TextSerializationWriterTest {
             assertThrows(
                     UnsupportedOperationException.class,
                     () -> writer.writeAdditionalData(Collections.emptyMap()));
+            assertThrows(
+                    UnsupportedOperationException.class, () -> writer.writeNullValue("fieldName"));
+            assertThrows(
+                    UnsupportedOperationException.class, () -> writer.writeNullValue("fieldName"));
         } catch (Exception ex) {
             throw new RuntimeException(ex);
         }

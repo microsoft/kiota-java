@@ -2,6 +2,7 @@ package com.microsoft.kiota.serialization;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -59,5 +60,14 @@ public class TextParseNodeTest {
     void testParsesUnquotedString() {
         final var node = new TextParseNode("hello world");
         assertEquals("hello world", node.getStringValue());
+    }
+
+    private enum DummyEnum {}
+
+    @Test
+    void testGetEnumValueRejectsNullParserEvenWhenEmpty() {
+        final var node = new TextParseNode("");
+        final ValuedEnumParser<DummyEnum> nullParser = null;
+        assertThrows(NullPointerException.class, () -> node.getEnumValue(nullParser));
     }
 }

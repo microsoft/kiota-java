@@ -32,9 +32,19 @@ public class MultipartSerializationWriter implements SerializationWriter {
     /** Instantiates a new MultipartSerializationWriter. */
     public MultipartSerializationWriter() {}
 
+    private static boolean containsLineBreak(@Nonnull final String input) {
+        return input.indexOf('\r') >= 0 || input.indexOf('\n') >= 0;
+    }
+
     public void writeStringValue(@Nullable final String key, @Nullable final String value) {
-        if (key != null && !key.isEmpty() && value == null) {
-            return;
+        if (key != null && !key.isEmpty()) {
+            if (value == null) {
+                return;
+            }
+            if (containsLineBreak(key) || containsLineBreak(value)) {
+                throw new IllegalArgumentException(
+                        "header key and value must not contain CR or LF characters");
+            }
         }
         try {
             if (key != null && !key.isEmpty()) writer.write(key);
