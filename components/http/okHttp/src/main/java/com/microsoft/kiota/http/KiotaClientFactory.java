@@ -7,12 +7,14 @@ import com.microsoft.kiota.http.middleware.HeadersInspectionHandler;
 import com.microsoft.kiota.http.middleware.ParametersNameDecodingHandler;
 import com.microsoft.kiota.http.middleware.RedirectHandler;
 import com.microsoft.kiota.http.middleware.RetryHandler;
+import com.microsoft.kiota.http.middleware.SunsetHandler;
 import com.microsoft.kiota.http.middleware.UrlReplaceHandler;
 import com.microsoft.kiota.http.middleware.UserAgentHandler;
 import com.microsoft.kiota.http.middleware.options.HeadersInspectionOption;
 import com.microsoft.kiota.http.middleware.options.ParametersNameDecodingOption;
 import com.microsoft.kiota.http.middleware.options.RedirectHandlerOption;
 import com.microsoft.kiota.http.middleware.options.RetryHandlerOption;
+import com.microsoft.kiota.http.middleware.options.SunsetHandlerOption;
 import com.microsoft.kiota.http.middleware.options.UrlReplaceHandlerOption;
 import com.microsoft.kiota.http.middleware.options.UserAgentHandlerOption;
 
@@ -132,6 +134,7 @@ public class KiotaClientFactory {
 
         UrlReplaceHandlerOption uriReplacementOption = null;
         UserAgentHandlerOption userAgentHandlerOption = null;
+        SunsetHandlerOption sunsetHandlerOption = null;
         RetryHandlerOption retryHandlerOption = null;
         RedirectHandlerOption redirectHandlerOption = null;
         ParametersNameDecodingOption parametersNameDecodingOption = null;
@@ -140,6 +143,8 @@ public class KiotaClientFactory {
         for (final RequestOption option : requestOptions) {
             if (uriReplacementOption == null && option instanceof UrlReplaceHandlerOption) {
                 uriReplacementOption = (UrlReplaceHandlerOption) option;
+            } else if (sunsetHandlerOption == null && option instanceof SunsetHandlerOption) {
+                sunsetHandlerOption = (SunsetHandlerOption) option;
             } else if (retryHandlerOption == null && option instanceof RetryHandlerOption) {
                 retryHandlerOption = (RetryHandlerOption) option;
             } else if (redirectHandlerOption == null && option instanceof RedirectHandlerOption) {
@@ -175,6 +180,11 @@ public class KiotaClientFactory {
                 redirectHandlerOption != null
                         ? new RedirectHandler(redirectHandlerOption)
                         : new RedirectHandler());
+        // Observe each redirect hop after retries for that hop have completed.
+        handlers.add(
+                sunsetHandlerOption != null
+                        ? new SunsetHandler(sunsetHandlerOption)
+                        : new SunsetHandler());
         handlers.add(
                 retryHandlerOption != null
                         ? new RetryHandler(retryHandlerOption)
