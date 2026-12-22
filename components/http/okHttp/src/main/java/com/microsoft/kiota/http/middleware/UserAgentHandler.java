@@ -13,6 +13,7 @@ import okhttp3.Request;
 import okhttp3.Response;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Objects;
 
 /** Adds the current library version as a product to the user agent header */
@@ -63,15 +64,23 @@ public class UserAgentHandler implements Interceptor {
         }
         final Request.Builder builder = request.newBuilder();
         try {
-            String currentValue = request.headers().get(USER_AGENT_HEADER_NAME);
-            final String valueToAppend =
-                    userAgentHandlerOption.getProductName()
-                            + "/"
-                            + userAgentHandlerOption.getProductVersion();
-            if (currentValue == null || currentValue.isEmpty()) {
-                builder.header(USER_AGENT_HEADER_NAME, valueToAppend);
-            } else if (!currentValue.contains(valueToAppend)) {
-                builder.header(USER_AGENT_HEADER_NAME, currentValue + " " + valueToAppend);
+            final String productName = userAgentHandlerOption.getProductName();
+            final String productVersion = userAgentHandlerOption.getProductVersion();
+            final String valueToAppend;
+            if (!productName.isEmpty() && !productVersion.isEmpty()) {
+                valueToAppend = productName + "/" + productVersion;
+            } else if (!productName.isEmpty()) {
+                valueToAppend = productName;
+            } else {
+                valueToAppend = "";
+            }
+            if (!valueToAppend.isEmpty()) {
+                String currentValue = request.headers().get(USER_AGENT_HEADER_NAME);
+                if (currentValue == null || currentValue.isEmpty()) {
+                    builder.header(USER_AGENT_HEADER_NAME, valueToAppend);
+                } else if (!Arrays.asList(currentValue.split("\\s+")).contains(valueToAppend)) {
+                    builder.header(USER_AGENT_HEADER_NAME, currentValue + " " + valueToAppend);
+                }
             }
             if (span != null) {
                 builder.tag(Span.class, span);

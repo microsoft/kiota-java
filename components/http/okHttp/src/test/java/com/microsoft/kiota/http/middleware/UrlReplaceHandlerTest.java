@@ -193,4 +193,15 @@ class UrlReplaceHandlerTest {
             verify(mockSpan).end();
         }
     }
+
+    @Test
+    void skipsNullReplacementEntries() {
+        final Request request = new Request.Builder().url(DEFAULT_URL_WITH_TOKEN).build();
+        final java.util.Map<String, String> pairsWithNull = new java.util.HashMap<>();
+        pairsWithNull.put(null, "/ignored");
+        pairsWithNull.put("/ignored", null);
+        pairsWithNull.put("/users/TokenToReplace", "/me");
+        final Request replaced = UrlReplaceHandler.replaceRequestUrl(request, pairsWithNull);
+        assertEquals("https://graph.microsoft.com/v1.0/me", replaced.url().toString());
+    }
 }
