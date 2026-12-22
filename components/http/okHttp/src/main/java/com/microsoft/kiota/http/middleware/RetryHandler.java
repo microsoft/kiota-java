@@ -19,9 +19,14 @@ import okhttp3.ResponseBody;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.time.Year;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoField;
 import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -40,6 +45,23 @@ public class RetryHandler implements Interceptor {
      * Header name for the retry after information
      */
     private static final String RETRY_AFTER = "Retry-After";
+
+    /**
+     * HTTP-date formats, see RFC 9110 section 5.6.7: IMF-fixdate, then the obsolete RFC 850
+     * and asctime formats, which recipients must also accept. All of them are in UTC.
+     */
+    private static final DateTimeFormatter[] HTTP_DATE_FORMATTERS = {
+        DateTimeFormatter.RFC_1123_DATE_TIME,
+        new DateTimeFormatterBuilder()
+                .appendPattern("EEEE, dd-MMM-")
+                // a two-digit year more than 50 years in the future is in the past
+                .appendValueReduced(
+                        ChronoField.YEAR, 2, 2, Year.now(ZoneOffset.UTC).getValue() - 49)
+                .appendPattern(" HH:mm:ss 'GMT'")
+                .toFormatter(Locale.US)
+                .withZone(ZoneOffset.UTC),
+        DateTimeFormatter.ofPattern("EEE MMM ppd HH:mm:ss uuuu", Locale.US).withZone(ZoneOffset.UTC)
+    };
 
     /**
      * Too many requests status code
@@ -176,15 +198,17 @@ public class RetryHandler implements Interceptor {
 
     double tryParseDateHeader(String retryAfterHeader) {
         double retryDelay = -1;
-        try {
-            DateTimeFormatter formatter = DateTimeFormatter.RFC_1123_DATE_TIME;
-            Instant headerTime = Instant.from(formatter.parse(retryAfterHeader));
-            Instant now = Instant.now();
-            if (headerTime.isAfter(now)) {
-                retryDelay = ChronoUnit.MILLIS.between(now, headerTime);
+        for (DateTimeFormatter formatter : HTTP_DATE_FORMATTERS) {
+            try {
+                Instant headerTime = Instant.from(formatter.parse(retryAfterHeader));
+                Instant now = Instant.now();
+                if (headerTime.isAfter(now)) {
+                    retryDelay = ChronoUnit.MILLIS.between(now, headerTime);
+                }
+                return retryDelay;
+            } catch (DateTimeParseException e) {
+                // Try the next format
             }
-        } catch (DateTimeParseException e) {
-            return retryDelay;
         }
         return retryDelay;
     }
