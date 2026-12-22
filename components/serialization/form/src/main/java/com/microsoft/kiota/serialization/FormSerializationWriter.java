@@ -134,8 +134,12 @@ public class FormSerializationWriter implements SerializationWriter {
             final StringBuffer buffer = new StringBuffer();
             int writtenValuesCount = -1;
             for (final T t : values) {
+                final String enumValue = getStringValueFromValuedEnum(t);
+                if (enumValue == null) {
+                    continue;
+                }
                 if (++writtenValuesCount > 0) buffer.append(",");
-                buffer.append(getStringValueFromValuedEnum(t));
+                buffer.append(enumValue);
             }
             writeStringValue(key, buffer.toString());
         }
@@ -150,35 +154,39 @@ public class FormSerializationWriter implements SerializationWriter {
             throw new RuntimeException(
                     "serialization of complex properties is not supported with form encoding");
         depth++;
-        final List<Parsable> nonNullAdditionalValuesToMerge =
-                Stream.of(additionalValuesToMerge)
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toList());
-        if (value != null || nonNullAdditionalValuesToMerge.size() > 0) {
-            if (onBeforeObjectSerialization != null && value != null) {
-                onBeforeObjectSerialization.accept(value);
-            }
-            if (value != null) {
-                if (onStartObjectSerialization != null) {
-                    onStartObjectSerialization.accept(value, this);
+        try {
+            final List<Parsable> nonNullAdditionalValuesToMerge =
+                    Stream.of(additionalValuesToMerge)
+                            .filter(Objects::nonNull)
+                            .collect(Collectors.toList());
+            if (value != null || nonNullAdditionalValuesToMerge.size() > 0) {
+                if (onBeforeObjectSerialization != null && value != null) {
+                    onBeforeObjectSerialization.accept(value);
                 }
-                value.serialize(this);
-            }
-            for (final Parsable additionalValueToMerge : nonNullAdditionalValuesToMerge) {
-                if (onBeforeObjectSerialization != null) {
-                    onBeforeObjectSerialization.accept(additionalValueToMerge);
+                if (value != null) {
+                    if (onStartObjectSerialization != null) {
+                        onStartObjectSerialization.accept(value, this);
+                    }
+                    value.serialize(this);
                 }
-                if (onStartObjectSerialization != null) {
-                    onStartObjectSerialization.accept(additionalValueToMerge, this);
+                for (final Parsable additionalValueToMerge : nonNullAdditionalValuesToMerge) {
+                    if (onBeforeObjectSerialization != null) {
+                        onBeforeObjectSerialization.accept(additionalValueToMerge);
+                    }
+                    if (onStartObjectSerialization != null) {
+                        onStartObjectSerialization.accept(additionalValueToMerge, this);
+                    }
+                    additionalValueToMerge.serialize(this);
+                    if (onAfterObjectSerialization != null) {
+                        onAfterObjectSerialization.accept(additionalValueToMerge);
+                    }
                 }
-                additionalValueToMerge.serialize(this);
-                if (onAfterObjectSerialization != null) {
-                    onAfterObjectSerialization.accept(additionalValueToMerge);
+                if (onAfterObjectSerialization != null && value != null) {
+                    onAfterObjectSerialization.accept(value);
                 }
             }
-            if (onAfterObjectSerialization != null && value != null) {
-                onAfterObjectSerialization.accept(value);
-            }
+        } finally {
+            depth--;
         }
     }
 
@@ -188,6 +196,7 @@ public class FormSerializationWriter implements SerializationWriter {
             final Optional<String> concatenatedValue =
                     values.stream()
                             .map(v -> this.getStringValueFromValuedEnum(v))
+                            .filter(Objects::nonNull)
                             .reduce(
                                     (x, y) -> {
                                         return x + "," + y;
