@@ -165,17 +165,37 @@ public final class PeriodAndDuration
             return 0; // they are the same/equal
         }
 
-        if (this.period.equals(
-                periodAndDuration.getPeriod())) { // same period so just compare the durations
-            return this.duration.compareTo(periodAndDuration.getDuration());
+        // compare the periods first, the duration only counts if they have the same length
+        int result =
+                Long.compare(
+                        estimatedSeconds(this.period),
+                        estimatedSeconds(periodAndDuration.getPeriod()));
+        if (result == 0) {
+            result = this.duration.compareTo(periodAndDuration.getDuration());
         }
+        // periods of the same length can still differ (P1Y and P12M), so order them by their fields
+        // to only return 0 for equal objects
+        if (result == 0) {
+            result =
+                    Integer.compare(
+                            this.period.getYears(), periodAndDuration.getPeriod().getYears());
+        }
+        if (result == 0) {
+            result =
+                    Integer.compare(
+                            this.period.getMonths(), periodAndDuration.getPeriod().getMonths());
+        }
+        return Integer.signum(result);
+    }
 
-        // just check if the difference in the period is negative as this makes the duration moot
-        if (this.period.minus(periodAndDuration.getPeriod()).isNegative()) {
-            return -1; // this period is smaller. So duration won't count
-        } else {
-            return 1;
-        }
+    /**
+     * Estimates the length of a period, as the exact length of years and months depends on the date they are added to.
+     * @param period the {@code Period} to estimate the length of
+     * @return the estimated number of seconds in the period
+     */
+    private static long estimatedSeconds(@Nonnull Period period) {
+        return period.toTotalMonths() * MONTHS.getDuration().getSeconds()
+                + period.getDays() * DAYS.getDuration().getSeconds();
     }
 
     /**

@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.time.Period;
 import java.time.temporal.ChronoUnit;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 class PeriodAndDurationTest {
     private static <T> T nullValue() {
@@ -207,5 +209,25 @@ class PeriodAndDurationTest {
         // greater than
         assertEquals(1, periodAndDuration.compareTo(PeriodAndDuration.parse(inputMinusOneMinute)));
         assertEquals(1, periodAndDuration.compareTo(PeriodAndDuration.parse(inputMinusOneMonth)));
+    }
+
+    @Test
+    void ComparesPeriodsWithDifferentUnits() {
+        // from the shortest to the longest
+        var values =
+                Stream.of(
+                                "-P1Y", "-P1M", "PT0S", "PT48H", "P1D", "P1M", "P40D", "P11M",
+                                "P12M", "P1Y", "P1YT1H", "P1Y1D", "P2Y")
+                        .map(PeriodAndDuration::parse)
+                        .collect(Collectors.toList());
+
+        for (int i = 0; i < values.size(); i++) {
+            for (int j = 0; j < values.size(); j++) {
+                assertEquals(
+                        Integer.compare(i, j),
+                        values.get(i).compareTo(values.get(j)),
+                        values.get(i) + " compared to " + values.get(j));
+            }
+        }
     }
 }
