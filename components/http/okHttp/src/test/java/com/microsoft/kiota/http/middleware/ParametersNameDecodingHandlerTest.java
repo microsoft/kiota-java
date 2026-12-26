@@ -52,4 +52,12 @@ class ParametersNameDecodingHandlerTest {
         assertNotNull(response);
         assertEquals(expectedResult, response.request().url().toString());
     }
+
+    @org.junit.jupiter.api.Test
+    void skipsControlCharactersDuringParameterNameDecoding() {
+        final String decoded =
+                ParametersNameDecodingHandler.decodeQueryParameters(
+                        "foo%0abar=1&q%2D1=2", new char[] {'\n', '-'});
+        assertEquals("foo%0abar=1&q-1=2", decoded);
+    }
 }
