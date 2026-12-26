@@ -208,4 +208,14 @@ class PeriodAndDurationTest {
         assertEquals(1, periodAndDuration.compareTo(PeriodAndDuration.parse(inputMinusOneMinute)));
         assertEquals(1, periodAndDuration.compareTo(PeriodAndDuration.parse(inputMinusOneMonth)));
     }
+
+    @Test
+    void PreservesHoursBeyondTwentyFour() {
+        // Arrange
+        var amount = PeriodAndDuration.parse("PT25H");
+
+        // Assert
+        assertEquals(25, amount.get(ChronoUnit.HOURS));
+        assertEquals(0, amount.get(ChronoUnit.DAYS));
+    }
 }

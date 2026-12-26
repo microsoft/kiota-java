@@ -194,7 +194,7 @@ public final class PeriodAndDuration
                 case DAYS:
                     return period.getDays();
                 case HOURS:
-                    return duration.toHours() % 24;
+                    return duration.toHours();
                 case MINUTES:
                     return duration.toMinutes() % 60;
                 case SECONDS:
