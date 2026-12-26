@@ -137,9 +137,8 @@ public class RequestInformation {
         if (queryParameters != null) {
             queryParameters.clear();
         }
-        if (pathParameters != null) {
-            pathParameters.clear();
-        }
+        // the request builder passes the same map to all its requests, don't clear it in place
+        pathParameters = new HashMap<>();
     }
 
     static final String RAW_URL_KEY = "request-raw-url";

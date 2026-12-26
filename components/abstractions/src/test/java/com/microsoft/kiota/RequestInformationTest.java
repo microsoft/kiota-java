@@ -63,6 +63,44 @@ class RequestInformationTest {
     }
 
     @Test
+    void SetUriDoesNotClearTheCallersPathParameters() {
+        // Arrange as the request builders would
+        final HashMap<String, Object> pathParameters = new HashMap<>();
+        pathParameters.put("id", "5");
+        final String urlTemplate = "http://localhost/users/{id}";
+        final RequestInformation firstRequest =
+                new RequestInformation(HttpMethod.GET, urlTemplate, pathParameters);
+        final RequestInformation secondRequest =
+                new RequestInformation(HttpMethod.DELETE, urlTemplate, pathParameters);
+
+        // Act
+        firstRequest.setUri(URI.create("http://localhost/users/5?key=value"));
+
+        // Assert
+        assertTrue(firstRequest.pathParameters.isEmpty());
+        var result = assertDoesNotThrow(() -> secondRequest.getUri());
+        assertEquals("http://localhost/users/5", result.toString());
+    }
+
+    @Test
+    void RawUrlCanBeUsedByMultipleRequests() {
+        // Arrange as the request builders would
+        final HashMap<String, Object> pathParameters = new HashMap<>();
+        pathParameters.put(RequestInformation.RAW_URL_KEY, "http://localhost/users/5");
+        final String urlTemplate = "http://localhost/users/{id}";
+        final RequestInformation firstRequest =
+                new RequestInformation(HttpMethod.GET, urlTemplate, pathParameters);
+        final RequestInformation secondRequest =
+                new RequestInformation(HttpMethod.DELETE, urlTemplate, pathParameters);
+
+        // Assert
+        var firstResult = assertDoesNotThrow(() -> firstRequest.getUri());
+        assertEquals("http://localhost/users/5", firstResult.toString());
+        var secondResult = assertDoesNotThrow(() -> secondRequest.getUri());
+        assertEquals("http://localhost/users/5", secondResult.toString());
+    }
+
+    @Test
     void ThrowsIllegalArgumentWhenMultidimensionalQueryParameterIsSet() {
         // Arrange as the request builders would
         final RequestInformation requestInfo = new RequestInformation();
