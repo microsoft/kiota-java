@@ -28,6 +28,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 class RetryHandlerTest {
@@ -78,6 +82,24 @@ class RetryHandlerTest {
         double result = retryHandler.tryParseTimeHeader(headerValue);
         assertEquals(
                 expectedDelay, result, DELTA, "Failed for header value: '" + headerValue + "'");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "EEE, dd MMM yyyy HH:mm:ss 'GMT'", // IMF-fixdate
+                "EEEE, dd-MMM-yy HH:mm:ss 'GMT'", // RFC 850
+                "EEE MMM ppd HH:mm:ss yyyy" // asctime
+            })
+    void testTryParseDateHeaderAcceptsAllHttpDateFormats(String pattern) {
+        String headerValue =
+                DateTimeFormatter.ofPattern(pattern, Locale.US)
+                        .withZone(ZoneOffset.UTC)
+                        .format(Instant.now().plusSeconds(120));
+        double result = retryHandler.tryParseDateHeader(headerValue);
+        assertTrue(
+                result > 100 * DELAY_MILLISECONDS && result <= 120 * DELAY_MILLISECONDS,
+                "Unexpected delay " + result + " for header value: '" + headerValue + "'");
     }
 
     @Test
