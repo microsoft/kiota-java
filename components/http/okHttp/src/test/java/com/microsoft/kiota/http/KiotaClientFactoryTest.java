@@ -12,6 +12,7 @@ import com.microsoft.kiota.http.middleware.HeadersInspectionHandler;
 import com.microsoft.kiota.http.middleware.ParametersNameDecodingHandler;
 import com.microsoft.kiota.http.middleware.RedirectHandler;
 import com.microsoft.kiota.http.middleware.RetryHandler;
+import com.microsoft.kiota.http.middleware.SunsetHandler;
 import com.microsoft.kiota.http.middleware.UrlReplaceHandler;
 import com.microsoft.kiota.http.middleware.UserAgentHandler;
 import com.microsoft.kiota.http.middleware.options.HeadersInspectionOption;
@@ -46,6 +47,7 @@ public class KiotaClientFactoryTest {
                         ParametersNameDecodingHandler.class,
                         UserAgentHandler.class,
                         RedirectHandler.class,
+                        SunsetHandler.class,
                         RetryHandler.class,
                         HeadersInspectionHandler.class),
                 client.interceptors().stream().map(Object::getClass).collect(Collectors.toList()));
@@ -89,7 +91,7 @@ public class KiotaClientFactoryTest {
         OkHttpClient client = KiotaClientFactory.create(interceptors).build();
         List<Interceptor> clientInterceptors = client.interceptors();
         assertNotNull(interceptors);
-        assertEquals(6, clientInterceptors.size());
+        assertEquals(7, clientInterceptors.size());
         for (Interceptor interceptor : clientInterceptors) {
             if (interceptor instanceof RetryHandler) {
                 RetryHandlerOption handlerOption = ((RetryHandler) interceptor).getRetryOptions();
@@ -107,14 +109,13 @@ public class KiotaClientFactoryTest {
             assertTrue(
                     interceptor instanceof UrlReplaceHandler
                             || interceptor instanceof RedirectHandler
+                            || interceptor instanceof SunsetHandler
                             || interceptor instanceof RetryHandler
                             || interceptor instanceof ParametersNameDecodingHandler
                             || interceptor instanceof UserAgentHandler
                             || interceptor instanceof HeadersInspectionHandler
                             || interceptor instanceof ChaosHandler,
-                    "Array should contain instances of"
-                        + " UrlReplaceHandler,RedirectHandler,RetryHandler,ParametersNameDecodingHandler,UserAgentHandler,"
-                        + " HeadersInspectionHandler, and ChaosHandler");
+                    () -> "Unexpected default interceptor " + interceptor.getClass().getName());
         }
     }
 
@@ -143,6 +144,7 @@ public class KiotaClientFactoryTest {
                         UserAgentHandler.class,
                         AuthorizationHandler.class,
                         RedirectHandler.class,
+                        SunsetHandler.class,
                         RetryHandler.class,
                         HeadersInspectionHandler.class),
                 clientInterceptors.stream().map(Object::getClass).collect(Collectors.toList()));
