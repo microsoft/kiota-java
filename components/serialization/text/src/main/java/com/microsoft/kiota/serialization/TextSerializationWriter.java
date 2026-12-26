@@ -150,7 +150,7 @@ public class TextSerializationWriter implements SerializationWriter {
     }
 
     public void writeNullValue(@Nullable final String key) {
-        writeStringValue(null, "null");
+        writeStringValue(key, "null");
     }
 
     private <T extends Enum<T>> String getStringValueFromValuedEnum(final T value) {
