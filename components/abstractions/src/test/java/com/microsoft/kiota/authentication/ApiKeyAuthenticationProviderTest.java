@@ -100,8 +100,7 @@ public class ApiKeyAuthenticationProviderTest {
         trailingQuestionRequest.setUri(new URI("https://localhost/items?"));
         provider.authenticateRequest(trailingQuestionRequest, null);
         assertEquals(
-                "https://localhost/items?param=key",
-                trailingQuestionRequest.getUri().toString());
+                "https://localhost/items?param=key", trailingQuestionRequest.getUri().toString());
     }
 
     @Test
@@ -116,5 +115,27 @@ public class ApiKeyAuthenticationProviderTest {
         assertEquals(
                 "https://localhost/items?existing=1&api%20key%2B1=a%26b%3Dc%2Bd%20e%23f",
                 request.getUri().toString());
+    }
+
+    @Test
+    void HeaderModeAndDisallowedHostsDoNotModifyUri()
+            throws IllegalStateException, URISyntaxException {
+        var headerProvider =
+                new ApiKeyAuthenticationProvider("a&b=c+d", "X-Api-Key", ApiKeyLocation.HEADER);
+        var headerRequest = new RequestInformation();
+        headerRequest.setUri(new URI("https://localhost/items?existing=1"));
+        headerProvider.authenticateRequest(headerRequest, null);
+        assertEquals("https://localhost/items?existing=1", headerRequest.getUri().toString());
+        assertEquals("a&b=c+d", headerRequest.headers.get("X-Api-Key").iterator().next());
+
+        var restrictedProvider =
+                new ApiKeyAuthenticationProvider(
+                        "secret", "param", ApiKeyLocation.QUERY_PARAMETER, "allowed.example.com");
+        var disallowedRequest = new RequestInformation();
+        disallowedRequest.setUri(new URI("https://other.example.com/items?existing=1"));
+        restrictedProvider.authenticateRequest(disallowedRequest, null);
+        assertEquals(
+                "https://other.example.com/items?existing=1",
+                disallowedRequest.getUri().toString());
     }
 }
