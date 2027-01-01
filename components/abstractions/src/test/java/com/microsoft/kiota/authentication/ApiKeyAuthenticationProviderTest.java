@@ -103,4 +103,18 @@ public class ApiKeyAuthenticationProviderTest {
                 "https://localhost/items?param=key",
                 trailingQuestionRequest.getUri().toString());
     }
+
+    @Test
+    void EncodesSpecialCharactersInQueryParameterNameAndValue()
+            throws IllegalStateException, URISyntaxException {
+        var provider =
+                new ApiKeyAuthenticationProvider(
+                        "a&b=c+d e#f", "api key+1", ApiKeyLocation.QUERY_PARAMETER);
+        var request = new RequestInformation();
+        request.setUri(new URI("https://localhost/items?existing=1"));
+        provider.authenticateRequest(request, null);
+        assertEquals(
+                "https://localhost/items?existing=1&api%20key%2B1=a%26b%3Dc%2Bd%20e%23f",
+                request.getUri().toString());
+    }
 }
