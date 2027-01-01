@@ -6,6 +6,7 @@ import com.microsoft.kiota.RequestInformation;
 
 import org.junit.jupiter.api.Test;
 
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.HashSet;
 
@@ -81,5 +82,25 @@ public class ApiKeyAuthenticationProviderTest {
                 },
                 request.headers.get("param"));
         assertEquals("https://localhost", request.getUri().toString());
+    }
+
+    @Test
+    void PreservesPercentEncodedUriComponentsAndEmptyQuery()
+            throws IllegalStateException, URISyntaxException {
+        var provider =
+                new ApiKeyAuthenticationProvider("key", "param", ApiKeyLocation.QUERY_PARAMETER);
+        var encodedRequest = new RequestInformation();
+        encodedRequest.setUri(new URI("https://localhost/my%20path?filter=a%26b#frag%201"));
+        provider.authenticateRequest(encodedRequest, null);
+        assertEquals(
+                "https://localhost/my%20path?filter=a%26b&param=key#frag%201",
+                encodedRequest.getUri().toString());
+
+        var trailingQuestionRequest = new RequestInformation();
+        trailingQuestionRequest.setUri(new URI("https://localhost/items?"));
+        provider.authenticateRequest(trailingQuestionRequest, null);
+        assertEquals(
+                "https://localhost/items?param=key",
+                trailingQuestionRequest.getUri().toString());
     }
 }
